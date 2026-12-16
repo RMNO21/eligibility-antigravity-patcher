@@ -1,0 +1,61 @@
+name: Build Windows Executable
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller pytest
+
+      - name: Run unit tests
+        run: pytest -q
+
+      - name: Build standalone agy-manager.exe
+        run: |
+          pyinstaller --onefile --console --name agy-manager `
+            --collect-all rich `
+            --collect-all questionary `
+            --collect-all prompt_toolkit `
+            manager.py
+
+      - name: Verify executable runs
+        run: |
+          .\dist\agy-manager.exe --help
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: agy-manager-windows-x64
+          path: dist/agy-manager.exe
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
+          name: agy-manager Standalone Windows Executable
+          body: |
+            Standalone Windows `.exe` build of `agy-manager` (no Python or dependencies required).
+
+            **Credits:** Original project and source code by [QNIX-Dev](https://github.com/QNIX-Dev/eligibility-antigravity-patcher) (MIT License).
+          files: dist/agy-manager.exe
+          draft: false
+          prerelease: false
