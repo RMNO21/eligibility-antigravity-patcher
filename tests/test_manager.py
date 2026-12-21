@@ -1003,7 +1003,7 @@ class DesktopProfileTests(unittest.TestCase):
             with mock.patch.object(manager.subprocess, "Popen") as launch:
                 launch.return_value.wait.return_value = 0
                 self.assertEqual(manager.desktop_profile_open("work"), 0)
-                self.assertEqual(os.path.realpath(launch.call_args.args[0][0]), manager._mac_bundle_main(copied_app))
+                self.assertEqual(os.path.normcase(os.path.realpath(launch.call_args.args[0][0])), os.path.normcase(os.path.realpath(manager._mac_bundle_main(copied_app))))
                 self.assertEqual(launch.call_args.kwargs["umask"], 0o077)
                 # Legacy un-namespaced profile is refused before launching
                 _write(os.path.join(copied_app, "Contents", "Resources", "bin", "language_server"), self.token_binary())
